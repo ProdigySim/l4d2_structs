@@ -17,5 +17,6 @@
 #include "baseclient.h"
 #include "terror_bots.h"
 #include "zombie_manager.h"
+#include "inferno.h"
 
 #endif

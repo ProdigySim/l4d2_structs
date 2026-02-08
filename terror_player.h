@@ -296,7 +296,9 @@ struct CBaseEntity_data
 	int m_iEFlags; // 316
 	int m_fFlags; // 320
 	char *m_iName; // 324
-	char unknown344[40]; // 340 lux offsets are all shifted
+	char unknown328[8]; // 328 -> 335
+	float m_flow; // 336 (gamedata: CTerrorPlayer absolute 340, CTerrorPlayer::GetFlowDistance)
+	char unknown340[44]; // 340 -> 383
 	char *m_pParent; // 384 lux
 	unsigned char m_nTransmitStateOwnedCounter; // 388 lux
 	unsigned char m_iParentAttachment; // 389 lux
@@ -618,31 +620,33 @@ struct CTerrorPlayerAnimState_vtable
 	void * FireEvent;
 };
 
-//no idea the struct seems bigger 300+ into the object
+// Heap-allocated object, accessed via pointer at CTerrorPlayer offset 10512 (Linux)
+// Size ~344 bytes (gamedata confirms m_bIsCustomSequence at offset 340)
 struct CTerrorPlayerAnimState
 {
-	CTerrorPlayerAnimState_vtable *vptr;
-	
-	char unknown[24];
-	CTerrorPlayer *Player;
-	char unknown_0[220];
-	char unknown_1[24];
-	int m_nSpecificMainSequence;
-	CTerrorPlayer *Client;
+	CTerrorPlayerAnimState_vtable *vptr; // 0
+	char unknown4[24]; // 4
+	CTerrorPlayer *Player; // 28
+	char unknown32[244]; // 32 -> 275
+	int m_eCurrentMainSequenceActivity; // 276 (gamedata: CMultiPlayerAnimState::m_eCurrentMainSequenceActivity)
+	CTerrorPlayer *Client; // 280
+	char unknown284[56]; // 284 -> 339
+	bool m_bIsCustomSequence; // 340 (gamedata: CTerrorPlayerAnimState::m_bIsCustomSequence)
+	char padding341[3]; // 341 -> 343
 };
 
 struct CCSPlayer_data
 {
 	void * m_pHintMessageQueue; // 9120 CHintMessageQueue
-	char unknown[1420];
-	CTerrorPlayerAnimState m_TerrorPlayerAnimState;
-	char unknown_1[4];
-	CountdownTimer UnknownTimer; // 10832
-	
+	char unknown[1388]; // 9124 -> 10511
+	CTerrorPlayerAnimState *m_pPlayerAnimState; // 10512 (gamedata) pointer to heap-allocated anim state
+	char unknown10516[308]; // 10516 -> 10823
+
 	#ifdef PLATFORM_WINDOWS
 	char unknownWINBYTES[16];
 	#endif
 };
+// Total: 4 + 1388 + 4 + 308 = 1704. End = 9120 + 1704 = 10824 (Linux)
 
 
 
@@ -666,8 +670,9 @@ struct CTakeDamageInfo
 	float m_flRadius; // 88
 };
 
-// offset 10856 in CTerrorPlayer
-// 10872 windows (+16)
+// offset 10824 in CTerrorPlayer (Linux)
+// 10840 windows (+16)
+// Offsets verified against Left4DHooks gamedata (v2243)
 struct CTerrorPlayer_data
 {
 	int mm_carryVictim; // 0
@@ -813,7 +818,9 @@ struct CTerrorPlayer_data
 	bool m_isCalm; // 1072
 	CountdownTimer m_calmInhibit; // 1076
 	int m_zombieState; // 1088 ZombieClassStateType
-	char unknown1092[116]; // 1092
+	char unknown1092[84]; // 1092 -> 1175
+	float m_intensity; // 1176 (gamedata confirmed, absolute 12000)
+	char unknown1180[28]; // 1180 -> 1207
 	int m_clientIntensity; // 1208
 	bool m_isAutoCrouchEnabled; // 1212
 	IntervalTimer m_autoCrouchTimer; 
@@ -830,7 +837,9 @@ struct CTerrorPlayer_data
 	int m_customAbility; // 1652
 	char unknown1656[100];
 	IntervalTimer m_TimeSinceLastLOS;
-	char unknown1764[28];
+	char unknown1764[12]; // 1764 -> 1775
+	IntervalTimer m_lastTankAttackTimer; // 1776 see UpdateZombieFrustration: if elapsed < grace cvar, frustration paused
+	char unknown1784[8]; // 1784 -> 1791
 	bool m_hasVisisbleThreats; 
 	char padding1793[3];
 	char unknown1796[164];
@@ -1085,7 +1094,7 @@ struct CTerrorPlayer
 	CAI_ExpresserHost_data * CAI_ExpressorHost; // 9060
 	CBaseMultiplayerPlayer_data CBaseMultiplayerPlayer;
 	CCSPlayer_data CCSPlayer; // 9120
-	CTerrorPlayer_data CTerrorPlayer; // 10844
+	CTerrorPlayer_data CTerrorPlayer; // 10824 (Linux)
 };
 
 #endif // _INCLUDE_TERROR_PLAYER_H_
