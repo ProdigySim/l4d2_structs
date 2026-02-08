@@ -208,7 +208,7 @@ struct CTerrorGameRules
 	CTerrorGameRules_vtable * vptr;
 	char BaseClassStuff[912]; // ignoring a bunch of stuff
 	//int m_iSurvivorScore[2];
-	int m_iCampaignScore[2]; // 916
+	int m_iCampaignScore[2]; // 916 (gamedata aliases: m_iChapterScores, m_iCampaignScores2)
 	int m_iChapterScore[2]; // 924
 	int m_iChapterDamage[2]; // 932
 	int m_iScavengeTeamScore[10]; //940
@@ -257,6 +257,8 @@ struct CTerrorGameRules
 	float m_fScriptedHUDTimerBase[4];
 	float m_fScriptedHUDTimerAdd[4];
 	char m_szScriptedHUDStringSet[15][128];
+	char unknown3572[8]; // 3572
+	int m_iVersusMaxCompletionScore; // 3580 (gamedata: VersusMaxCompletionScore)
 };
 		 /*
 VTable for CTerrorGameRules: (0, 0)

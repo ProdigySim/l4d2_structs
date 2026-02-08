@@ -132,7 +132,10 @@ struct CDirectorVersusMode {
 
 // 160 bytes
 struct CDirectorSurvivalMode {
-	char unknown[160];
+	char unknown0[68]; // 0 -> 67
+	CountdownTimer SurvivalSetupTimer; // 68 (gamedata) see: director_survival_setup_time, "#Survival_Spawn_Start_Warning"
+	char unknown80[76]; // 80 -> 155
+	int m_iSetupNotifyTime; // 156 (gamedata) countdown notify time for survival setup
 };
 
 // 104 bytes
@@ -200,105 +203,112 @@ enum ScenarioRestartReason
 	RESTART_MISSION_ABORTED=18,
 };
 
-// Win32: 1420 bytes
-// Lin: 1420 bytes
+// Lin: ~1620 bytes (updated for v2243, Linux offsets)
+// Offsets verified against Left4DHooks gamedata
 struct CDirector {
-	CDirector_vtable * vptr; // 0x0
-	char unknown4[84]; // 0x04
-	int m_iTankSwapCount; // 0x58 see: CDirector::UpdateTankSpawns() and CTerrorPlayer::UpdateZombieFrustration()
-	char unknown92[68];
+	CDirector_vtable * vptr; // 0
+	char unknown4[84]; // 4
+	int m_iTankSwapCount; // 88 (0x58) see: CDirector::UpdateTankSpawns() and CTerrorPlayer::UpdateZombieFrustration()
+	char unknown92[68]; // 92
 	bool m_bHasSurvivorLeftSafeArea; // 160
-	bool m_bUknown161; // 161 set to 0in CDirector::Reset()
-	char padding162[2]; // 161
+	bool m_bUknown161; // 161 set to 0 in CDirector::Reset()
+	char padding162[2]; // 162
 	int m_iFinaleEscapeState; // 164
 	char unknown168[4]; // 168
 	CountdownTimer TankProhibitionTimer; // 172 see director_tank_checkpoint_interval, director_tank_min/max_interval
 	CountdownTimer TankLotteryEntryTimer; // 184
 	CountdownTimer TankLotterySelectionTimer; // 196
-	char unknown184[4]; // 208
+	char unknown208[4]; // 208
 	DirectorTempoState m_iTempoState; // 212
 	CountdownTimer m_ChangeTempoTimer; // 216 Set to various values depending on current state, see CDirector::UpdateTempo()
-	float m_flEndFadeFlowDistance; // 228 Highest survivor flow stored here on transition to PEAK_FADE, goes to to RELAX after director_relax_max_flow_travel distance made
-	char unknown232[20]; // 232
-	int m_iWitchCount; // 252
-	int m_iTankCount; // 256
-	float m_fTankFlowDistance; // 0x104
-	char unknown264[8]; // 264
-	CountdownTimer ZombieGhostSpawnTimer; // 272 Started with z_ghost_spawn_interval whenever SI dies during normal gameplay
-	bool m_bTankFrustrationEnabled; // 284
-	char padding285[3]; // 285
-	char unknown288[100]; // 284
-	float m_fAvgSurvivorSpan; // 388
-	float m_fAvgSurvivorSpeed; // 392
-	float m_fFurthestSurvivorFlow; // 396
-	char unknown400[24]; // 400
-	CountdownTimer RestartScenarioTimer; // 424 Counts down to a scenario restart (UpdateScenarioState)
-	CountdownTimer EndScenarioTimer; // 436 Counts down to a scenario end (UpdateScenarioState)
-	bool m_bUnknown448;
-	bool m_bUnknown449;
-	bool m_bUnknown450;
-	ScenarioRestartReason m_iScenarioExitReason; // 452 Set in EndScenario(), read in various
-	char unknown456[8]; // 456
-	bool m_bInIntro; // 464
-	bool m_bUnknown465; // 465 set to 0 in CDirector::Reset()
-	// should be padded
-	CountdownTimer MobSpawnTimer; // 468
-	CountdownTimer unknownCTimer480; // 480
-	IntervalTimer m_ClassDeathTimers[7]; // 492 ZC_NONE=0 through ZC_CHARGER=6
+	float m_flEndFadeFlowDistance; // 228 Highest survivor flow stored here on transition to PEAK_FADE
+
+	// ===== 192-byte gap (v2243 vs older versions) =====
+	char unknown232[48]; // 232 -> 279
+	int m_iTankPassedCount; // 280 (gamedata, CDirector-relative)
+	char unknown284[92]; // 284 -> 375
+	CountdownTimer m_TankFrustrationGraceTimer1; // 376 see UpdateZombieFrustration: while active, tank pass delayed
+	CountdownTimer m_TankFrustrationGraceTimer2; // 388 see UpdateZombieFrustration: second grace-period timer
+	char unknown400[44]; // 400 -> 443
+
+	// ===== GAMEDATA-CONFIRMED FIELDS =====
+	int m_iWitchCount; // 444 (gamedata)
+	int m_iTankCount; // 448 (gamedata)
+
+	// Region 452-491: partially confirmed (40 bytes)
+	char unknown452[24]; // 452 -> 475
+	bool m_bTankInPlay; // 476 see UpdateZombieFrustration: must be nonzero for frustration to tick
+	char unknown477[15]; // 477 -> 491
+
+	// DEATH TIMERS — NOT shifted, confirmed by gamedata SmokerDeathTimer=500=base[1]
+	IntervalTimer m_ClassDeathTimers[7]; // 492 (56 bytes) -> 547, ZC_NONE=0 through ZC_CHARGER=6
 	IntervalTimer unknownITimer548; // 548
 	IntervalTimer unknownITimer556; // 556
-	CountdownTimer SmokerSpawnTimer; // 0x234
-	CountdownTimer BoomerSpawnTimer;
-	CountdownTimer HunterSpawnTimer;
-	CountdownTimer SpitterSpawnTimer;
-	CountdownTimer JockeySpawnTimer;
-	CountdownTimer ChargerSpawnTimer;
-	CUTLVECTORFIXEDGROWABLE(CountdownTimer,3) m_pzSpawnTimers; // 636
+
+	// Region 564-659: unconfirmed (96 bytes)
+	// ZombieGhostSpawnTimer, RestartScenarioTimer, EndScenarioTimer,
+	// m_bInIntro, m_iScenarioExitReason and others from older struct
+	// may reside here but exact layout unknown in v2243
+	char unknown564[96]; // 564 -> 659
+
+	// ===== FROM HERE: old struct +192 is reliable =====
+	CountdownTimer MobSpawnTimer; // 660 (gamedata)
+	CountdownTimer unknownCTimer672; // 672
+	char unknown684[72]; // 684 -> 755
+	CountdownTimer SmokerSpawnTimer; // 756 (gamedata)
+	CountdownTimer BoomerSpawnTimer; // 768 (gamedata)
+	CountdownTimer HunterSpawnTimer; // 780 (gamedata)
+	CountdownTimer SpitterSpawnTimer; // 792 (gamedata)
+	CountdownTimer JockeySpawnTimer; // 804 (gamedata)
+	CountdownTimer ChargerSpawnTimer; // 816 (gamedata)
+	CUTLVECTORFIXEDGROWABLE(CountdownTimer,3) m_pzSpawnTimers; // 828
 	// 3*12 + 4 + 20 = 60
-	char unknown696[12]; // 696
-	float m_fMobSpawnSize; // 708
-	char unknown712[4];
-	float m_fMobSpawnInterval; // 716 I think that's what this is
-	float m_fTankProhibitionInterval; // 720
-	_DWORD m_iUnknown724; // 724 some kind of userid
-	int m_iSelectedTankPlayerId; // 728
-	int m_iNumReservedWanderers; // 732
-	int m_iScavengeItemsRemaining; // 736 For scavenge mode/finales I assume
-	char unknown740[4];
-	IntervalTimer ElapsedMissionTimer; // 744 Should be timing playtime on this map
-	float m_fCumulativeMissionTime; // 752 Add this to timer duration from above to get TotalElapsedMissionTime
-	char m_sCurrentMap[0x20]; // 756
-	CountdownTimer m_rescueCheckTimer; // 788 see rescue_interval cvar
-	char unknown800[52];
-	void * m_kvPopulationData; // 852 KeyValues *
-	char unknown856[8];
-	int m_iMapNumber; // 864, should be 0 indexed into current campaign
-	int m_iSessionStartMapNumber; // 868
-	char unknown872[24];
-	int m_iMissionWipes; // 896 number of wipes on this mission (coop)
-	ZombieClassType m_zThreatRoster[3]; // 900 Threat roster for coop
-	int m_iNextThreatIdx; // 912 Which threat will be used next?
-	char unknown916[20];
-	CountdownTimer unknownCTimer936;
-	char unknown948[96]; // "forbidden targets" starts here 
-	CountdownTimer unknownCTimer1044;
-	float m_flUnknown1056; // 1056
-	bool m_bUnknown1160;
-	bool m_bIsFirstRoundFinished; // 0x425 Fuck naming this var
-	bool m_bIsSecondRoundFinished; // This one too
-	bool m_bUnknownJunk; // probably related
-	CountdownTimer TransitionTimeoutTimer; // 0x428
-	char unknown1076[308]; // 0x434
-	CDirectorTacticalServices * TacticalServicesPtr; // 0x5a4
-	CDirectorItemManager * ItemManagerPtr;
-	CDirectorMusicBanks * MusicBanksPtr; 
-	CDirectorSessionManager * SessionManagerPtr; 
-	CDirectorScriptedEventManager * ScriptedEventManagerPtr; 
-	CDirectorVersusMode * VersusModePtr; 
-	CDirectorSurvivalMode * SurvivalModePtr;
-	CDirectorScavengeMode * ScavengeModePtr; 
-	CDirectorChallengeMode * ChallengeModePtr;
-	char unknown1420[8];
+	char unknown888[12]; // 888
+	float m_fMobSpawnSize; // 900
+	char unknown904[4]; // 904
+	float m_fMobSpawnInterval; // 908
+	float m_fTankProhibitionInterval; // 912
+	_DWORD m_iUnknown916; // 916 some kind of userid
+	int m_iSelectedTankPlayerId; // 920
+	int m_iNumReservedWanderers; // 924
+	int m_iScavengeItemsRemaining; // 928
+	char unknown932[4]; // 932
+	IntervalTimer ElapsedMissionTimer; // 936 Should be timing playtime on this map
+	float m_fCumulativeMissionTime; // 944 Add this to timer duration from above to get TotalElapsedMissionTime
+	char m_sCurrentMap[0x20]; // 948
+	CountdownTimer m_rescueCheckTimer; // 980 (gamedata) see rescue_interval cvar
+	char unknown992[52]; // 992
+	void * m_kvPopulationData; // 1044 KeyValues *
+	char unknown1048[8]; // 1048
+	int m_iMapNumber; // 1056 (gamedata: m_chapter) should be 0 indexed into current campaign
+	int m_iSessionStartMapNumber; // 1060
+	char unknown1064[24]; // 1064
+	int m_iMissionWipes; // 1088 number of wipes on this mission (coop)
+	ZombieClassType m_zThreatRoster[3]; // 1092 Threat roster for coop
+	int m_iNextThreatIdx; // 1104 Which threat will be used next?
+	char unknown1108[20]; // 1108
+	CountdownTimer unknownCTimer1128; // 1128
+	char unknown1140[96]; // 1140 "forbidden targets" starts here
+	CountdownTimer unknownCTimer1236; // 1236
+	float m_flUnknown1248; // 1248
+	bool m_bUnknown1252; // 1252
+	bool m_bIsFirstRoundFinished; // 1253
+	bool m_bIsSecondRoundFinished; // 1254
+	bool m_bUnknownJunk; // 1255
+	CountdownTimer TransitionTimeoutTimer; // 1256
+	char unknown1268[4]; // 1268
+	int m_nFirstClassIndex; // 1272 (gamedata)
+	char unknown1276[300]; // 1276 -> 1575
+	CDirectorTacticalServices * TacticalServicesPtr; // 1576
+	CDirectorItemManager * ItemManagerPtr; // 1580 (gamedata)
+	CDirectorMusicBanks * MusicBanksPtr; // 1584 (gamedata)
+	CDirectorSessionManager * SessionManagerPtr; // 1588 (gamedata)
+	CDirectorScriptedEventManager * ScriptedEventManagerPtr; // 1592 (gamedata)
+	CDirectorVersusMode * VersusModePtr; // 1596 (gamedata)
+	CDirectorSurvivalMode * SurvivalModePtr; // 1600 (gamedata)
+	CDirectorScavengeMode * ScavengeModePtr; // 1604 (gamedata)
+	CDirectorChallengeMode * ChallengeModePtr; // 1608 (gamedata)
+	char unknown1612[8]; // 1612
 };
 
 #endif //_INCLUDE_DIRECTOR_H_

@@ -309,7 +309,7 @@ struct INavAvoidanceObstacle
 	INavAvoidanceObstacle_iface *vptr;
 };
 
-// 1520?
+// 1520 (confirmed: TerrorNavMesh_data base 1524 - vptr 4 = 1520)
 struct CNavMesh_data
 {
 	int unk0; // 0
@@ -408,7 +408,7 @@ struct TerrorNavMesh
 {
 	TerrorNavMesh_vtable * vptr; // 0
 	CNavMesh_data CNavMesh; // 4
-	TerrorNavMesh_data TerrorNavMesh; // 1516
+	TerrorNavMesh_data TerrorNavMesh; // 1524
 };
 
 #endif // _INCLUDE_NAV_MESH_H_
